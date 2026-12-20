@@ -76,6 +76,28 @@ h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(38px,6vw,68px);line
 .controls button.main{background:var(--accent);color:#211a18;border:0;width:42px;height:42px;font-size:17px}
 audio{display:none}
 footer{text-align:center;color:#77717a;font-size:10px;letter-spacing:.13em;margin:36px 0}
+
+.fullscreen-btn{border:1px solid var(--line);background:transparent;color:var(--text);padding:9px 11px;border-radius:3px;font-size:10px;letter-spacing:.08em}
+.full-player{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 50% 35%,#39303b 0,#19161d 48%,#100f12 100%);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;color:var(--text);text-align:center}
+.full-player.open{display:flex}
+.full-close{position:absolute;top:22px;right:22px;background:transparent;border:1px solid #ffffff44;color:white;border-radius:50%;width:42px;height:42px;font-size:20px}
+.full-kicker{font-size:10px;letter-spacing:.25em;color:var(--accent);margin-bottom:26px}
+.full-disc{width:min(66vw,330px);height:min(66vw,330px);border-radius:50%;background:repeating-radial-gradient(circle,#111014 0 3px,#302b33 4px 5px,#141217 6px 8px);box-shadow:0 25px 65px #000b;display:grid;place-items:center;margin:0 auto 34px;position:relative}
+.full-disc:before{content:"";width:31%;height:31%;border-radius:50%;background:radial-gradient(circle,#d8b17e 0 9%,#493b3e 10% 22%,#c79b69 23% 100%);border:7px solid #262128;box-shadow:inset 0 0 0 2px #f0d6b1}
+.full-disc:after{content:"";position:absolute;width:1px;height:100%;background:#ffffff0a;left:50%;top:0}
+.full-disc.spinning{animation:spin 6s linear infinite}
+.full-track{font-family:Georgia,serif;font-size:clamp(25px,5vw,38px);margin:0 0 8px;max-width:90vw;overflow-wrap:anywhere}
+.full-artist{color:var(--muted);font-size:13px;margin-bottom:22px}
+.full-wave{display:flex;align-items:center;justify-content:center;gap:4px;height:38px;margin-bottom:22px}
+.full-wave i{height:7px;width:3px;border-radius:4px;background:var(--accent2)}
+.full-wave.active i{animation:wave .75s ease-in-out infinite alternate}
+.full-wave i:nth-child(2n){animation-delay:.18s}.full-wave i:nth-child(3n){animation-delay:.32s}
+.full-controls{display:flex;gap:14px;align-items:center}
+.full-controls button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff38;background:#ffffff0b;color:white;font-size:17px}
+.full-controls button.main{width:62px;height:62px;background:var(--accent);color:#211a18;border:0;font-size:22px}
+.full-hint{font-size:10px;color:#a69da8;margin-top:25px}
+@media(max-width:700px){.player-inner{grid-template-columns:50px minmax(75px,1fr) 50px 90px}.player-inner .controls{grid-column:auto;margin:0;gap:5px}.player-inner .controls button{width:31px;height:31px}.player-inner .controls button.main{width:37px;height:37px}.player-inner .visual{display:none}.fullscreen-btn{padding:8px 7px;font-size:9px}}
+
 @media(max-width:700px){
  .topbar{height:62px;padding:0 18px}.wrap{padding:20px 18px 150px}
  .intro{grid-template-columns:1fr;gap:18px;padding:18px 0 25px}
@@ -132,16 +154,51 @@ footer{text-align:center;color:#77717a;font-size:10px;letter-spacing:.13em;margi
   <div class="record-mini" id="record"></div>
   <div><div class="track-title" id="track">Nothing playing yet</div><div class="track-artist" id="artist">Choose a preview to begin</div></div>
   <div class="visual" id="visual" aria-label="Audio wave animation"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="controls"><button onclick="togglePlay()" class="main" id="playBtn" aria-label="Play or pause">▶</button><button onclick="stopAudio()" aria-label="Stop">■</button></div>
+  <div class="controls"><button onclick="togglePlay()" class="main" id="playBtn" aria-label="Play or pause">▶</button><button onclick="stopAudio()" aria-label="Stop">■</button><button class="fullscreen-btn" onclick="openFullPlayer()">FULL</button></div>
   <audio id="audio"></audio>
  </div>
 </div>
+
+<div class="full-player" id="fullPlayer" role="dialog" aria-modal="true" aria-label="Full screen music player">
+ <button class="full-close" onclick="closeFullPlayer()" aria-label="Close player">×</button>
+ <div class="full-kicker">NOW PLAYING · VYBE MUSIC</div>
+ <div class="full-disc" id="fullDisc"></div>
+ <h2 class="full-track" id="fullTrack">Nothing playing yet</h2>
+ <div class="full-artist" id="fullArtist">Choose a preview to begin</div>
+ <div class="full-wave" id="fullWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="full-controls"><button onclick="stopAudio()" aria-label="Stop">■</button><button class="main" onclick="togglePlay()" id="fullPlayBtn" aria-label="Play or pause">▶</button></div>
+ <div class="full-hint">TAP × TO RETURN TO VYBE MUSIC</div>
+</div>
+
 <script>
 const audio=document.getElementById('audio');
 const results=document.getElementById('results');
 const statusText=document.getElementById('status');
 let currentResults=[],favourites=JSON.parse(localStorage.getItem('vybe-favourites')||'[]'),showingFaves=false;
 function safeText(v){return String(v||'');}
+
+function openFullPlayer(){
+ const panel=document.getElementById('fullPlayer');
+ panel.classList.add('open');
+ syncFullPlayer();
+ if(panel.requestFullscreen){panel.requestFullscreen().catch(()=>{});}
+}
+function closeFullPlayer(){
+ const panel=document.getElementById('fullPlayer');
+ panel.classList.remove('open');
+ if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});}
+}
+function syncFullPlayer(){
+ document.getElementById('fullTrack').textContent=document.getElementById('track').textContent;
+ document.getElementById('fullArtist').textContent=document.getElementById('artist').textContent;
+ document.getElementById('fullDisc').classList.toggle('spinning',!audio.paused && !!audio.src);
+ document.getElementById('fullWave').classList.toggle('active',!audio.paused && !!audio.src);
+ document.getElementById('fullPlayBtn').textContent=audio.paused?'▶':'Ⅱ';
+}
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement)document.getElementById('fullPlayer').classList.remove('open');
+});
+
 async function searchMusic(){
  const q=document.getElementById('query').value.trim();showingFaves=false;
  if(!q){statusText.textContent='Type an artist or song first.';return;}
@@ -179,13 +236,13 @@ function playSong(song){
   document.getElementById('artist').textContent=safeText(song.artistName);
   document.getElementById('record').classList.add('playing');
   document.getElementById('visual').classList.add('active');
-  document.getElementById('playBtn').textContent='Ⅱ';
+  document.getElementById('playBtn').textContent='Ⅱ';syncFullPlayer();
  }).catch(()=>{statusText.textContent='Tap play again to allow audio playback.';});
 }
 function togglePlay(){if(!audio.src)return;if(audio.paused)audio.play();else audio.pause();}
 function stopAudio(){audio.pause();audio.currentTime=0;document.getElementById('record').classList.remove('playing');document.getElementById('visual').classList.remove('active');document.getElementById('playBtn').textContent='▶';}
-audio.addEventListener('play',()=>{document.getElementById('record').classList.add('playing');document.getElementById('visual').classList.add('active');document.getElementById('playBtn').textContent='Ⅱ';});
-audio.addEventListener('pause',()=>{document.getElementById('record').classList.remove('playing');document.getElementById('visual').classList.remove('active');document.getElementById('playBtn').textContent='▶';});
+audio.addEventListener('play',()=>{document.getElementById('record').classList.add('playing');document.getElementById('visual').classList.add('active');document.getElementById('playBtn').textContent='Ⅱ';syncFullPlayer();});
+audio.addEventListener('pause',()=>{document.getElementById('record').classList.remove('playing');document.getElementById('visual').classList.remove('active');document.getElementById('playBtn').textContent='▶';syncFullPlayer();});
 audio.addEventListener('ended',()=>{document.getElementById('record').classList.remove('playing');document.getElementById('visual').classList.remove('active');});
 function isFav(id){return favourites.some(x=>x.trackId===id);}
 function toggleFav(song,btn){
@@ -206,6 +263,4 @@ function askAI(){
 }
 document.getElementById('query').addEventListener('keydown',e=>{if(e.key==='Enter')searchMusic();});
 document.getElementById('question').addEventListener('keydown',e=>{if(e.key==='Enter')askAI();});
-</script>
-</body>
-</html>
+</scrip
